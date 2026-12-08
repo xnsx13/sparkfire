@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自动续火花 · 手机本地版</title>
+<meta name="theme-color" content="#12121a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="续火花">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #12121a; color: #e8e8f0; font: 16px/1.7 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 32px 18px 64px; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  h1 .fire { color: #ff6b1a; }
+  .sub { color: #9a9ab0; margin: 0 0 20px; font-size: 14px; }
+  .install-hint { background: rgba(255,107,26,.1); border: 1px dashed rgba(255,107,26,.5); color: #ffc9a3; border-radius: 10px; padding: 10px 14px; font-size: 14px; margin: 0 0 18px; }
+  .card { background: #1a1a26; border: 1px solid #262636; border-radius: 14px; padding: 20px 20px 16px; margin: 0 0 18px; }
+  .card h2 { margin: 0 0 4px; font-size: 19px; }
+  .tag { display: inline-block; font-size: 12px; color: #ffb37e; background: rgba(255,107,26,.12); border: 1px solid rgba(255,107,26,.4); border-radius: 99px; padding: 1px 10px; margin-left: 8px; vertical-align: 2px; }
+  .meta { color: #9a9ab0; font-size: 13px; margin: 0 0 14px; }
+  .btn { display: inline-block; background: #ff6b1a; color: #fff; text-decoration: none; font-weight: 600; border-radius: 10px; padding: 12px 22px; margin: 4px 8px 4px 0; }
+  .btn.sm { padding: 8px 16px; font-size: 14px; }
+  .btn.ghost { background: transparent; color: #ffb37e; border: 1px solid #ff6b1a; }
+  ul { margin: 12px 0 4px; padding-left: 20px; }
+  li { margin: 4px 0; }
+  .warn { background: rgba(255,107,26,.08); border-left: 3px solid #ff6b1a; padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: 14px; color: #d8d8e6; }
+  footer { color: #6f6f85; font-size: 12px; margin-top: 36px; line-height: 1.8; }
+  code { background: #24243a; border-radius: 6px; padding: 1px 7px; font-size: 13px; word-break: break-all; }
+
+  .progress { height: 8px; background: #24243a; border-radius: 99px; overflow: hidden; margin: 6px 0 4px; }
+  .progress .bar { height: 100%; width: 0; background: #ff6b1a; transition: width .25s; }
+  .pcount { color: #9a9ab0; font-size: 12px; text-align: right; margin: 0 0 12px; }
+  .step { border: 1px solid #262636; border-radius: 12px; background: #15151f; padding: 14px 14px 10px; margin: 0 0 12px; }
+  .step-head { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .step-head .num { flex: none; width: 26px; height: 26px; border-radius: 50%; background: rgba(255,107,26,.15); border: 1px solid #ff6b1a; color: #ffb37e; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+  .step-head .step-title { flex: 1; font-weight: 600; font-size: 15px; }
+  .step-head input[type="checkbox"] { flex: none; width: 22px; height: 22px; accent-color: #ff6b1a; }
+  .step p { margin: 10px 0 8px; font-size: 14px; color: #c9c9d8; }
+  .step .hint { font-size: 13px; color: #9a9ab0; margin: 6px 0; }
+  details { border: 1px solid #262636; border-radius: 10px; padding: 10px 14px; margin: 0 0 10px; background: #15151f; }
+  details summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+  details p { font-size: 14px; color: #c9c9d8; margin: 8px 0 4px; }
+  .action-row { margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><span class="fire">自动续火花</span> · 手机本地版</h1>
+  <p class="sub">每天自动给指定抖音好友发消息、保持火花。账号与登录状态只保存在你自己的手机里，无需电脑、无需服务器（本页只提供安装与配置向导）。</p>
+
+  <div class="install-hint" id="installHint">把本页变成 App：点 Safari 底部「分享」按钮 → 「添加到主屏幕」，以后从桌面图标打开即可。</div>
+
+  <div class="card">
+    <h2>iPhone 三步安装向导<span class="tag">iOS 16 及以上</span></h2>
+    <p class="meta">iPhone 不允许 App 在后台自动操作网页，所以 iOS 版采用「Safari 脚本 + 快捷指令」：按顺序完成下面三步，之后每天自动发送。勾选进度会保存在本机。</p>
+    <div class="progress"><div class="bar" id="wBar"></div></div>
+    <div class="pcount"><span id="wCount">0/3</span></div>
+
+    <div class="step">
+      <label class="step-head">
+        <span class="num">1</span>
+        <span class="step-title">安装 Userscripts（免费工具）</span>
+        <input type="checkbox" data-key="s1">
+      </label>
+      <p>App Store 免费安装。装好后到 设置 → Safari 浏览器 → 扩展 → Userscripts，打开开关并允许访问 <code>www.douyin.com</code>。</p>
+      <a class="btn sm" href="https://apps.apple.com/cn/app/userscripts/id1463298887" target="_blank" rel="noopener">打开 App Store</a>
+    </div>
+
+    <div class="step">
+      <label class="step-head">
+        <span class="num">2</span>
+        <span class="step-title">安装续火花脚本</span>
+        <input type="checkbox" data-key="s2">
+      </label>
+      <p>点下方按钮打开脚本文件，Userscripts 会自动弹出安装提示，点「安装」即可。装好后 Userscripts 列表里会出现「自动续火花（iOS 本地版）」。</p>
+      <p class="hint">脚本不含任何好友信息，好友在第一次运行抖音私信时于页面内自行设置。</p>
+      <a class="btn sm" href="douyin-streak.user.js" target="_blank">安装脚本</a>
+    </div>
+
+    <div class="step">
+      <label class="step-head">
+        <span class="num">3</span>
+        <span class="step-title">创建每天自动运行（快捷指令）</span>
+        <input type="checkbox" data-key="s3">
+      </label>
+      <p>打开「快捷指令」App → 自动化 → 新建自动化 → 特定时间 <b>09:00</b> → 选「立即运行」→ 添加操作「打开 URL」，填入 <code>https://www.douyin.com/chat</code> → 保存后关闭「运行前询问」。</p>
+      <p class="hint">建议再加两个兜底触发（当天已发过会自动跳过，不会重复发）：① 特定时间 18:30；② App → Safari 被打开时。锁屏时到点不会执行，解锁后会补发，一天解锁一次即可。</p>
+      <a class="btn sm ghost" href="shortcuts://" target="_blank" rel="noopener">打开快捷指令</a>
+    </div>
+
+    <p class="warn" id="wDone" style="display:none">三步全部完成：从明天起每天自动执行。当天想立刻测试，点下面的「打开抖音私信」并停留在页面上 1~2 分钟。</p>
+    <div class="action-row">
+      <a class="btn" href="https://www.douyin.com/chat?sparkfire_run=1" target="_blank" rel="noopener">打开抖音私信（跑一次）</a>
+      <a class="btn ghost" href="guide-ios.html">iOS 图文教程</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>安卓版 · 火花管家 v1.3.1<span class="tag">推荐 · 全自动</span></h2>
+    <p class="meta">安装包约 390MB（运行环境已内置，装好后无需联网下载），支持完全后台自动发送。新版登录改为扫码窗口，老手机也能正常登录。</p>
+    <a class="btn" href="sparkfire-host.apk?v=131">下载火花管家 v1.3.1</a>
+    <a class="btn ghost" href="http://43.128.137.84/dl/sparkfire-host.apk?v=131">国内直连下载</a>
+    <a class="btn ghost" href="https://missingwinter.love/sparkfire-host-v13/">安装与使用教程</a>
+    <ul>
+      <li>安装后点「一键安装」离线解压 2~5 分钟，之后点「登录」直接弹扫码窗口</li>
+      <li>内置仿生防风控与安全验证雷达，到点自动发送（每天 09:00–23:30，间隔 45–51 秒）</li>
+      <li>想完全无感：家里放一台闲置安卓手机插电挂着即可</li>
+    </ul>
+    <p class="meta" style="margin:10px 0 0">微信内无法直接下载安装包，请先在右上角「在浏览器打开」。仍需要旧版？<a href="sparkfire.apk" style="color:#ffb37e">旧版 v2.10</a></p>
+  </div>
+
+  <div class="card">
+    <h2>常见问题</h2>
+    <details>
+      <summary>为什么 iPhone 不能像安卓一样全自动？</summary>
+      <p>iOS 系统禁止第三方程序在后台运行或操控网页（未越狱前提下无解）。「Safari 脚本 + 快捷指令」已是 iOS 上唯一可行的本地自动化方案；本页面就是这个方案的安装向导。</p>
+    </details>
+    <details>
+      <summary>锁屏或一整天没解锁，会发送吗？</summary>
+      <p>锁屏时到点不会执行，解锁后下一次触发（定时或打开 Safari）会自动补发。所以每天解锁一次手机即可；一整天完全不解锁则当天不发。</p>
+    </details>
+    <details>
+      <summary>会重复发送吗？</summary>
+      <p>不会。脚本对每位好友每天只发一次，多个触发点会自动跳过已发送的。注意：同一抖音账号只需保留一套方案（iPhone 脚本或安卓 App 二选一），不要同时配置。</p>
+    </details>
+    <details>
+      <summary>好友在哪里设置？</summary>
+      <p>第一次打开抖音私信页时，页面会自动弹出「好友设置」：填好友昵称（与聊天列表显示完全一致）和消息内容，保存即可；之后点页面底部提示条右侧的「好友设置」随时修改。</p>
+    </details>
+    <details>
+      <summary>这些数据会传给网站或服务器吗？</summary>
+      <p>不会。好友名单、登录状态、发送记录全部保存在你自己的手机里（安卓 App 存在应用目录，iPhone 存在本机浏览器），本站只提供安装文件下载。</p>
+    </details>
+  </div>
+
+  <p class="warn">提示：同一账号只需一套方案在跑。若使用安卓版，请不要再在 iPhone 或任何服务器上配置同一账号，避免重复发送。</p>
+
+  <footer>
+    本工具仅供个人学习与非商业用途使用（PolyForm Noncommercial 1.0.0）。<br>
+    账号、Cookies、登录状态均仅保存在使用者本机，不经过任何第三方服务器。
+  </footer>
+</div>
+
+<script>
+  var KEY = 'autospark_wizard_v1';
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { state = {}; }
+
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('.step input[type="checkbox"]'));
+  function refreshWizard() {
+    var done = 0;
+    boxes.forEach(function (b) {
+      b.checked = !!state[b.getAttribute('data-key')];
+      if (b.checked) done++;
+    });
+    document.getElementById('wBar').style.width = (done / boxes.length * 100) + '%';
+    document.getElementById('wCount').textContent = done + '/' + boxes.length;
+    document.getElementById('wDone').style.display = done === boxes.length ? 'block' : 'none';
+  }
+  boxes.forEach(function (b) {
+    b.addEventListener('change', function () {
+      state[b.getAttribute('data-key')] = b.checked;
+      localStorage.setItem(KEY, JSON.stringify(state));
+      refreshWizard();
+    });
+  });
+  refreshWizard();
+
+  var standalone = ('standalone' in navigator && navigator.standalone) ||
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  if (standalone) document.getElementById('installHint').style.display = 'none';
+
+  var ua = navigator.userAgent || '';
+  if (/MicroMessenger|QQ\//i.test(ua)) {
+    var hint = document.getElementById('installHint');
+    hint.textContent = '你正在微信/QQ 内置浏览器中打开：请点右上角「···」→「在浏览器打开」，改用 Safari 继续，否则无法安装脚本或添加到主屏幕。';
+    hint.style.display = 'block';
+  }
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SparkFire 服务器实时画面</title>
+<style>
+  body{margin:0;background:#0b0b0d;color:#ddd;font-family:system-ui,-apple-system,sans-serif}
+  #wrap{max-width:1100px;margin:0 auto;padding:12px}
+  img{width:100%;border-radius:10px;display:block;background:#000}
+  #st{font-size:13px;color:#888;margin-top:8px;line-height:1.6}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <img id="im" alt="服务器登录页实时画面">
+  <div id="st">正在连接…</div>
+</div>
+<script>
+  var im = document.getElementById('im');
+  var st = document.getElementById('st');
+  var fails = 0;
+  function tick() {
+    var u = '/api/accounts/1/login/screen.png?t=' + Date.now();
+    var p = new Image();
+    p.onload = function () { im.src = u; fails = 0; st.textContent = '实时刷新中 · ' + new Date().toLocaleTimeString(); };
+    p.onerror = function () {
+      fails++;
+      st.textContent = fails < 6
+        ? '画面准备中（第 ' + fails + ' 次重试）…'
+        : '暂时取不到画面：请确认登录会话还开着，且本浏览器已登录过面板（同一个 8899 地址）。';
+    };
+    p.src = u;
+  }
+  tick();
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>

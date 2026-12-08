@@ -1,0 +1,32 @@
+__pycache__/
+*.pyc
+*.pyo
+
+# 运行数据与凭据（绝不能提交）
+data/
+*.db
+*.db-wal
+*.db-shm
+*.json.state
+accounts/
+.env
+*.jks
+*.keystore
+*.pem
+*.key
+
+# 构建产物与大体积运行库
+build/
+dist/
+*.apk
+*.zip
+rootfs.tar.gz
+android-host/app/assets/native/
+android-host/app/assets/seed/
+android-host/app/assets/rootfs.tar.gz
+web/static/phone/**/*.apk
+web/static/phone/**/*.gz
+
+# 日志与诊断截图
+*.log
+diag-*.png

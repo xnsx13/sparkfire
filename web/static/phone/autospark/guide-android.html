@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>安卓版安装教程 · 自动续火花</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #12121a; color: #e8e8f0; font: 16px/1.75 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 32px 18px 64px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 30px 0 8px; color: #ffb37e; }
+  .sub { color: #9a9ab0; font-size: 14px; margin: 0 0 20px; }
+  .btn { display: inline-block; background: #ff6b1a; color: #fff; text-decoration: none; font-weight: 600; border-radius: 10px; padding: 11px 20px; margin: 6px 8px 6px 0; }
+  ol, ul { padding-left: 22px; }
+  li { margin: 6px 0; }
+  code { background: #24243a; border-radius: 6px; padding: 1px 7px; font-size: 13px; word-break: break-all; }
+  .warn { background: rgba(255,107,26,.08); border-left: 3px solid #ff6b1a; padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: 14px; }
+  .muted { color: #9a9ab0; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>安卓版安装教程</h1>
+  <p class="sub">自动续火花 · 手机本地版（全部运行在你自己的手机里）</p>
+  <a class="btn" href="sparkfire.apk">下载安卓安装包（约 390MB）</a>
+
+  <h2>手机要求</h2>
+  <ul>
+    <li>安卓 10 及以上、64 位（现在的手机基本都满足）</li>
+    <li>约 2.5GB 空闲存储（安装包约 390MB，运行环境解压后另占 1GB 左右）</li>
+    <li>建议用一台闲置手机，长期插电使用</li>
+  </ul>
+
+  <h2>第一步：安装 App</h2>
+  <p>用手机浏览器打开上面的下载链接，下载完成后点击安装。系统会提示「未知来源应用」，选择允许（一般在「设置 → 安全 → 安装未知应用」里允许浏览器安装）。</p>
+  <p class="muted">安装包约 390MB，运行环境已打包在里面，装好后不用再联网下载。网速慢时建议在电脑上下载后传到手机安装，或切到 Wi-Fi 下载。</p>
+  <p>装好后桌面会出现橙色火焰图标「自动续火花」。</p>
+
+  <h2>第二步：一键安装运行环境（离线解压）</h2>
+  <ol>
+    <li>打开 App，点「① 一键安装运行环境」。</li>
+    <li>App 会把内置的运行环境解压到本地，全程 3～8 分钟（取决于手机性能），<b>不需要网络</b>。</li>
+    <li>安装期间请保持屏幕点亮、不要退出 App。进度和日志就在页面上滚动显示。</li>
+    <li>看到「✔ 安装完成」即可。</li>
+  </ol>
+
+  <h2>第三步：启动引擎</h2>
+  <p>点「② 启动引擎」，等状态变成「引擎运行中 · 操作界面已就绪」（首次约 20～60 秒）。</p>
+
+  <h2>第四步：打开操作界面完成设置</h2>
+  <ol>
+    <li>点「③ 打开操作界面」。</li>
+    <li>第一次进入会要求设置一个访问密码（自己记好，打开界面时要输）。</li>
+    <li>添加账号后点「登录」：App 会全屏打开抖音首页，并自动点开「我的」登录框；你直接在这个页面里操作（输手机号、收验证码或密码登录、拖滑块都可以），登录成功后会自动读取登录状态并退回，无需其他操作。</li>
+    <li>登录成功后添加好友（填抖音昵称，和对方聊天列表里显示的一样），每人设置一条要发送的消息，比如「自动续火花」。</li>
+  </ol>
+
+  <h2>第五步（重要）：后台保活</h2>
+  <p>点 App 主页的「后台保活设置」，按提示完成：</p>
+  <ol>
+    <li>允许忽略电池优化；</li>
+    <li>系统设置 → 电池 → 后台耗电管理 → 把「自动续火花」设为「允许后台高耗电」；</li>
+    <li>iQOO/vivo 设置里的「自启动」允许本应用；</li>
+    <li>最近任务卡片里给本应用下拉加锁。</li>
+  </ol>
+  <p>完成后，手机插着充电器放着就行，每天到点（默认 09:00）会自动给好友发消息续火花；当天没成功会自动重试。</p>
+
+  <h2>常见问题</h2>
+  <ul>
+    <li>状态一直「启动中」：点开日志看看，多为首次启动慢，等 1 分钟；仍不行就停止再启动一次。</li>
+    <li>全屏登录页提示风险验证/加载慢：按页面提示完成验证或等几分钟重试，也可以切换 Wi-Fi/流量。</li>
+    <li>点了「登录」没有弹出全屏页面：回操作界面下拉刷新一次再试。</li>
+    <li>重启手机后：App 打开一次即可（引擎服务会自动恢复通知栏）。</li>
+    <li>想停用：App 里「停止引擎」，或在通知栏点「停止」。</li>
+  </ul>
+
+  <p class="warn">同一账号只需一套方案在跑：使用安卓版时，请不要再在 iPhone 或服务器端配置同一账号，避免重复发送。</p>
+  <p class="muted">本工具仅供个人学习与非商业用途使用（PolyForm Noncommercial 1.0.0）。</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,14 @@
+services:
+  sparkfire:
+    build: .
+    container_name: sparkfire
+    restart: unless-stopped
+    ports:
+      - "8899:8899"
+    volumes:
+      - ./data:/data
+    environment:
+      - TZ=Asia/Shanghai
+      # 0/未设置 = 有头模式跑在容器内 Xvfb 虚拟显示里（推荐，风控最友好）
+      - SPARKFIRE_HEADLESS=0
+    shm_size: 1gb
