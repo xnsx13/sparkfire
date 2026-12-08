@@ -841,6 +841,7 @@ async function renderSettings() {
   const accountRows = S.accounts.map((account) => {
     const state = loginStates[String(account.id)] || {};
     const busy = ['launching', 'waiting', 'saving', 'checking'].includes(state.status);
+    const loginActive = ['launching', 'interactive'].includes(state.status);
     const statusText = busy ? (state.message || '处理中…')
       : state.status === 'error' ? (state.message || '登录失败')
       : account.logged_in ? '已登录' : (account.state_uploaded ? '登录态已上传（未验证）' : '未登录');
@@ -856,7 +857,7 @@ async function renderSettings() {
           <i></i>
         </label>
         <div class="row-actions">
-          <button class="btn soft small" data-login="${account.id}" ${busy ? 'disabled' : ''}>${busy ? '进行中…' : '登录'}</button>
+          <button class="btn soft small" data-login="${account.id}" ${busy ? 'disabled' : ''}>${busy ? '进行中…' : loginActive ? '接上登录页' : '登录'}</button>
           <button class="btn ghost small" data-check="${account.id}" ${busy ? 'disabled' : ''}>检测</button>
           <button class="btn ghost small" data-upload="${account.id}">上传登录态</button>
           <button class="btn danger small" data-delete-account="${account.id}">删除</button>
@@ -878,7 +879,7 @@ async function renderSettings() {
           <input class="input" id="new-account-name" placeholder="账号备注，例如：我的大号" maxlength="40">
           <button class="btn primary small" id="add-account">${ICONS.plus} 添加账号</button>
         </div>
-        <p class="hint" style="margin-top:10px">建议只添加自己的抖音账号。登录：用抖音 App 扫码（需要另一块屏幕显示本页面），或在登录页画面里亲手操作、输入手机号走验证码登录。</p>
+        <p class="hint" style="margin-top:10px">建议只添加自己的抖音账号。登录：用抖音 App 扫码（需要另一块屏幕显示本页面），或在登录页画面里亲手操作、输入手机号走验证码登录。登录页打开后，另一台设备打开同一个面板可直接「接上登录页」，共同操作同一个二维码与实时画面。</p>
       </div>
 
       <div class="section-title">续火计划</div>
@@ -932,8 +933,8 @@ async function renderSettings() {
         <p class="hint" style="margin:0 0 10px">手机自带公网 IPv6。填好域名和 Cloudflare API 令牌后，手机会自动把当前 IPv6 写进域名解析，朋友用域名即可直接打开本页面，不经过任何中转服务器。</p>
         <div class="kv"><span class="k">状态</span><span id="ddns-status" style="text-align:right">加载中…</span></div>
         <div class="form-grid" style="margin-top:8px">
-          <div><label class="label">对外域名</label><input class="input" id="set-ddns-domain" maxlength="253" value="${esc(ddnsCfg.domain || '')}" placeholder="spark.example.com"></div>
-          <div><label class="label">域名根域（Cloudflare 托管的那一级）</label><input class="input" id="set-ddns-zone" maxlength="253" value="${esc(ddnsCfg.zone || '')}" placeholder="example.com"></div>
+          <div><label class="label">对外域名</label><input class="input" id="set-ddns-domain" maxlength="253" value="${esc(ddnsCfg.domain || '')}" placeholder="spark.missingwinter.love"></div>
+          <div><label class="label">域名根域（Cloudflare 托管的那一级）</label><input class="input" id="set-ddns-zone" maxlength="253" value="${esc(ddnsCfg.zone || '')}" placeholder="missingwinter.love"></div>
         </div>
         <div style="margin-top:10px"><label class="label">Cloudflare API 令牌</label><input class="input" id="set-ddns-token" type="password" autocomplete="off" placeholder="${ddnsCfg.has_token ? '已保存，留空不修改' : '粘贴 Cloudflare API 令牌'}"></div>
         <div class="kv" style="margin-top:8px">
@@ -961,7 +962,7 @@ async function renderSettings() {
 
       <div class="section-title">关于</div>
       <div class="card panel">
-        <div class="kv"><span class="k">版本</span><span>火花管家 1.3</span></div>
+        <div class="kv"><span class="k">版本</span><span>火花管家 1.3.2</span></div>
         <div class="kv"><span class="k">内核</span><span>改编自 douyin-auto-fire</span></div>
         <div class="kv"><span class="k">许可</span><span>PolyForm Noncommercial 1.0.0</span></div>
         <p class="hint">仅供个人自用。抖音风控可能导致失败，请勿高频发送；请妥善保管服务器与访问密码。</p>
@@ -1229,6 +1230,8 @@ async function startLoginModal(account) {
   let viewTimer = null;
   let polling = false;
   let qrStamp = '';
+  let attached = false;
+  let cancelRequested = false;
 
   const close = openModal(`
     <div class="modal">
@@ -1265,7 +1268,8 @@ async function startLoginModal(account) {
     onClose: () => {
       stopped = true;
       stopTimers();
-      if (!finished) {
+      // 接上别人已打开的登录页时，关闭只是断开本页，不能把共用的登录会话取消掉。
+      if (!finished && (cancelRequested || !attached)) {
         api(`/accounts/${account.id}/login/cancel`, { method: 'POST' }).catch(() => {});
       }
       refreshOverview();
@@ -1392,8 +1396,9 @@ async function startLoginModal(account) {
 
   async function beginView() {
     viewStarted = false;
+    let start = null;
     try {
-      await api(`/accounts/${account.id}/login/view/start`, { method: 'POST' });
+      start = await api(`/accounts/${account.id}/login/view/start`, { method: 'POST' });
     } catch (e) {
       setStatus(e.message, 'error');
       return;
@@ -1404,12 +1409,20 @@ async function startLoginModal(account) {
     }
     viewStarted = true;
     finished = false;
-    setStatus('正在连接抖音登录页…');
+    attached = !!(start && start.attached);
+    if (attached) $('#login-cancel').textContent = '结束这次登录';
+    setStatus(attached
+      ? '已接上已打开的登录页：二维码与实时画面是同一个，任何一端操作都生效'
+      : '正在连接抖音登录页…');
     startViewPolling();
     poll();
   }
 
-  $('#login-cancel').addEventListener('click', () => close());
+  $('#login-cancel').addEventListener('click', () => {
+    if (attached && !window.confirm('结束这次登录？其他设备上接上的同一个登录页也会一起关闭。')) return;
+    cancelRequested = true;
+    close();
+  });
 
   beginView();
 

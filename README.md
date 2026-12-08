@@ -8,7 +8,7 @@
 - **iPhone 版**：Safari 脚本 + 快捷指令（iOS 不允许后台自动化）
 
 安装包与图文教程：<https://missingwinter.love/sparkfire-host-v13/>　落地页：<https://missingwinter.love/autospark/>
-安装包直下（GitHub Releases）：<https://github.com/xnsx13/sparkfire/releases/download/v1.3.1/sparkfire-host.apk>
+安装包直下（GitHub Releases）：<https://github.com/xnsx13/sparkfire/releases/download/v1.3.2/sparkfire-host.apk>
 
 > 仅供个人学习与非商业用途（PolyForm Noncommercial 1.0.0）。同一抖音账号只能在一处运行。
 
