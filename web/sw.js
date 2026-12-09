@@ -1,4 +1,4 @@
-const CACHE = "sparkfire-v132";
+const CACHE = "sparkfire-v133";
 const SHELL = [
   "/",
   "/static/style.css",

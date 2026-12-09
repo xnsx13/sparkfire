@@ -962,7 +962,7 @@ async function renderSettings() {
 
       <div class="section-title">关于</div>
       <div class="card panel">
-        <div class="kv"><span class="k">版本</span><span>火花管家 1.3.2</span></div>
+        <div class="kv"><span class="k">版本</span><span>火花管家 1.3.3</span></div>
         <div class="kv"><span class="k">内核</span><span>改编自 douyin-auto-fire</span></div>
         <div class="kv"><span class="k">许可</span><span>PolyForm Noncommercial 1.0.0</span></div>
         <p class="hint">仅供个人自用。抖音风控可能导致失败，请勿高频发送；请妥善保管服务器与访问密码。</p>

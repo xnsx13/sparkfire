@@ -7,6 +7,7 @@ from __future__ import annotations
 import asyncio
 import random
 import re
+import unicodedata
 
 from playwright.async_api import Locator, Page
 
@@ -137,7 +138,7 @@ class DouyinChat:
                 ).first
                 if not await title.count():
                     continue
-                if ((await title.text_content()) or "").strip() != name:
+                if not _name_matches((await title.text_content()) or "", name):
                     continue
                 await bionic.click_locator(self.page, row, force=True)
                 try:
@@ -152,13 +153,34 @@ class DouyinChat:
     async def _search_and_click(self, name: str) -> None:
         search = await first_visible(self.page, SEARCH_INPUTS, self.timeout_ms)
         await bionic.click_locator(self.page, search)
-        await search.fill("")
-        await search.fill(name)
-        await self.page.wait_for_timeout(2_500)
-
-        result = await self._search_result(name)
+        attempts = [name]
+        variant = _normalize_name(name)
+        if variant and variant != name.strip():
+            attempts.append(variant)
+        result = None
+        query = name
+        for query in attempts:
+            await search.fill("")
+            await search.fill(query)
+            try:
+                await search.press("Enter")
+            except Exception:
+                pass
+            await self.page.wait_for_timeout(2_500)
+            result = await self._search_result(name)
+            if result is not None:
+                break
         if result is None:
-            raise PageOperationError("搜索不到目标好友")
+            try:
+                count = await self.page.locator(
+                    '[class*="SearchPanelitembox"], [class*="SearchPanelitem-box"], [class*="SearchPanelitem_box"]'
+                ).count()
+            except Exception:
+                count = 0
+            raise PageOperationError(
+                f"搜索不到目标好友（搜索词「{query}」，结果 {count} 条；"
+                "请确认昵称与抖音完全一致、双方互相关注或已有私信会话）"
+            )
         await bionic.click_locator(self.page, result, force=True)
 
     async def _search_result(self, name: str) -> Locator | None:
@@ -212,6 +234,19 @@ class DouyinChat:
             except Exception:
                 continue
 
+        # 第三阶段：归一化匹配（忽略结尾标点 / emoji / 空格差异）。
+        for index in range(await search_items.count()):
+            item = search_items.nth(index)
+            name_locator = await _visible_normalized_text_locator(item, name_selectors, name)
+            if name_locator is None:
+                continue
+            button = item.locator('[class*="SearchPanelitemchat_btn"]').first
+            try:
+                if await button.count() and await button.is_visible():
+                    return button
+            except Exception:
+                continue
+
         # The nickname node can be hidden while its conversation row is visible.
         # Locate and click the complete row instead of relying on text visibility.
         row_selectors = (
@@ -246,6 +281,20 @@ class DouyinChat:
             for index in range(await rows.count()):
                 row = rows.nth(index)
                 title_locator = await _visible_group_text_locator(row, title_selectors, name)
+                if title_locator is None:
+                    continue
+                try:
+                    if await row.is_visible():
+                        return row
+                except Exception:
+                    continue
+
+        # 归一化后仍可能命中会话行（名字带标点 / emoji 的行）。
+        for selector in row_selectors:
+            rows = self.page.locator(selector)
+            for index in range(await rows.count()):
+                row = rows.nth(index)
+                title_locator = await _visible_normalized_text_locator(row, title_selectors, name)
                 if title_locator is None:
                     continue
                 try:
@@ -313,7 +362,10 @@ class DouyinChat:
                         continue
                 except Exception:
                     continue
-                if await _visible_exact_or_group_text_in(header, title_selectors, name):
+                if (
+                    await _visible_exact_or_group_text_in(header, title_selectors, name)
+                    or await _visible_normalized_text_locator(header, title_selectors, name) is not None
+                ):
                     return None
 
         composer_visible = await self._composer_visible()
@@ -401,6 +453,49 @@ async def _text_equals(locator: Locator, expected: str) -> bool:
         return (await locator.inner_text(timeout=500)).strip() == expected
     except Exception:
         return False
+
+
+def _normalize_name(text: str) -> str:
+    # 昵称比对忽略不可见差异：结尾标点（如「.」）、空格、emoji 等符号不参与比较，
+    # 避免「A T L.🐯」这类名字因标点 / emoji 渲染差异导致搜不到或确认失败。
+    t = unicodedata.normalize("NFKC", text or "")
+    t = "".join(
+        ch for ch in t
+        if not ch.isspace() and unicodedata.category(ch)[0] not in ("S", "P")
+    )
+    return t.casefold()
+
+
+def _name_matches(actual: str, expected: str) -> bool:
+    actual = (actual or "").strip()
+    expected = (expected or "").strip()
+    if actual == expected:
+        return True
+    key = _normalize_name(expected)
+    return bool(key) and _normalize_name(actual) == key
+
+
+async def _name_matches_locator(locator: Locator, expected: str) -> bool:
+    try:
+        return _name_matches(await locator.inner_text(timeout=500), expected)
+    except Exception:
+        return False
+
+
+async def _visible_normalized_text_locator(
+    container: Locator, selectors: tuple[str, ...], expected: str
+) -> Locator | None:
+    for selector in selectors:
+        nodes = container.locator(selector)
+        for index in range(await nodes.count()):
+            node = nodes.nth(index)
+            if await _name_matches_locator(node, expected):
+                try:
+                    if await node.is_visible():
+                        return node
+                except Exception:
+                    continue
+    return None
 
 
 # Matches a group chat display name: the configured target name optionally
