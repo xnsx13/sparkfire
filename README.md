@@ -8,7 +8,7 @@
 - **iPhone 版**：Safari 脚本 + 快捷指令（iOS 不允许后台自动化）
 
 安装包与图文教程：<https://missingwinter.love/sparkfire-host-v13/>　落地页：<https://missingwinter.love/autospark/>
-安装包直下（GitHub Releases）：<https://github.com/xnsx13/sparkfire/releases/download/v1.3.3/sparkfire-host.apk>
+安装包直下（GitHub Releases）：<https://github.com/xnsx13/sparkfire/releases/download/v1.3.4/sparkfire-host.apk>
 
 > 仅供个人学习与非商业用途（PolyForm Noncommercial 1.0.0）。同一抖音账号只能在一处运行。
 
@@ -52,11 +52,12 @@ docs/              教程与说明文档
 2. 安装后打开 App，会自动开始「一键安装」：离线解压运行环境约 2~5 分钟，期间保持屏幕常亮、不要退出。
 3. 安装完成后 App 会自动启动引擎并打开操作界面。
 
-### 2. 设置访问密码
+### 2. 访问密码（可选）
 
-首次进入面板会让你设置访问密码。密码以 PBKDF2 哈希保存在手机本地数据库的 `settings` 表里。
-忘记密码时，可清空 `settings` 表里的 `password_hash` 重新设置，或自行写入一个 `admin_password_hash`
-作为恢复口令（两者都能登录）。
+手机本机（App 内）进入操作界面**不需要密码**。只有从局域网或公网打开面板时才需要密码：
+在 App 内「设置 → 安全」里设定（未设置过时「原密码」留空）。密码以 PBKDF2 哈希保存在手机本地
+数据库的 `settings` 表里；忘记密码时可清空 `password_hash` 重新设置，或自行写入一个
+`admin_password_hash` 作为恢复口令（两者都能登录）。
 
 ### 3. 添加抖音账号并登录
 

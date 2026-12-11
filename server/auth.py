@@ -5,6 +5,7 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 import secrets
 import time
 from pathlib import Path
@@ -18,6 +19,10 @@ SESSION_TTL_SECONDS = 30 * 24 * 3600
 PBKDF2_ITERATIONS = 300_000
 
 _SECRET_PATH = db.DATA_DIR / "secret.key"
+
+# 手机本地版（App 内）通过环境变量开启：本机回环访问面板免密，局域网 / 公网访问仍需密码。
+LOCAL_TRUST = os.environ.get("SPARKFIRE_LOCAL_TRUST") == "1"
+_LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost"}
 
 
 def _secret() -> bytes:
@@ -78,7 +83,18 @@ def verify_session_token(token: str | None) -> bool:
         return False
 
 
+def is_local_request(request: Request) -> bool:
+    """仅在手机本地版生效：请求来自本机回环（App 内 WebView）即视为已登录。"""
+    if not LOCAL_TRUST:
+        return False
+    client = request.client
+    host = (client.host if client else "") or ""
+    return host in _LOOPBACK_HOSTS or host.startswith("127.")
+
+
 def is_authed(request: Request) -> bool:
+    if is_local_request(request):
+        return True
     return verify_session_token(request.cookies.get(SESSION_COOKIE))
 
 

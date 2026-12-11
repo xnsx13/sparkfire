@@ -178,6 +178,8 @@ class SettingsPayload(BaseModel):
 
 @app.get("/api/me")
 def me(request: Request) -> dict:
+    if auth.is_local_request(request):
+        return {"authed": True, "setup_needed": False, "local": True}
     conn = db.connect()
     try:
         return {
@@ -190,6 +192,9 @@ def me(request: Request) -> dict:
 
 @app.post("/api/setup")
 def setup(payload: SetupPayload, request: Request, response: Response) -> dict:
+    # 手机本地版：首次设密只能在本机完成，避免公网访客抢先设定密码。
+    if auth.LOCAL_TRUST and not auth.is_local_request(request):
+        raise HTTPException(status_code=403, detail="请先在手机 App 内的「设置 → 安全」里设置访问密码")
     conn = db.connect()
     try:
         if auth.password_is_set(conn):
@@ -210,6 +215,8 @@ def login(payload: LoginPayload, request: Request, response: Response) -> dict:
     try:
         stored = db.get_setting(conn, "password_hash")
         admin = db.get_setting(conn, "admin_password_hash")
+        if auth.LOCAL_TRUST and not stored and not admin:
+            raise HTTPException(status_code=403, detail="尚未设置访问密码：请先在手机 App 内的「设置 → 安全」里设置")
         normal_ok = bool(stored) and auth.verify_password(payload.password, stored)
         admin_ok = bool(admin) and auth.verify_password(payload.password, admin)
         if not (normal_ok or admin_ok):
@@ -1224,16 +1231,19 @@ async def ddns_sync() -> dict:
 
 
 @protected.post("/password")
-def change_password(payload: PasswordPayload) -> dict:
+def change_password(payload: PasswordPayload, request: Request) -> dict:
     conn = db.connect()
     try:
         stored = db.get_setting(conn, "password_hash")
         admin = db.get_setting(conn, "admin_password_hash")
-        old_ok = (bool(stored) and auth.verify_password(payload.old_password, stored)) or (
-            bool(admin) and auth.verify_password(payload.old_password, admin)
-        )
-        if not old_ok:
-            raise HTTPException(status_code=400, detail="原密码不正确")
+        # 手机本地版：本机免密进入后可首次设定密码（供局域网 / 公网访问使用），无需原密码。
+        first_time_local = auth.LOCAL_TRUST and auth.is_local_request(request) and not stored
+        if not first_time_local:
+            old_ok = (bool(stored) and auth.verify_password(payload.old_password, stored)) or (
+                bool(admin) and auth.verify_password(payload.old_password, admin)
+            )
+            if not old_ok:
+                raise HTTPException(status_code=400, detail="原密码不正确")
         db.set_setting(conn, "password_hash", auth.hash_password(payload.new_password))
         return {"ok": True}
     finally:

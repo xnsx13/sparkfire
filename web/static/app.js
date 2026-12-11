@@ -950,19 +950,20 @@ async function renderSettings() {
 
       <div class="section-title">安全</div>
       <div class="card panel">
+        <p class="hint">${S.me.local ? '手机本机进入面板不需要密码；下面设置的密码用于局域网 / 公网访问。' : '修改访问密码后需要重新登录。'}</p>
         <div class="form-grid">
-          <div><label class="label">原密码</label><input class="input" id="pw-old" type="password" autocomplete="current-password"></div>
+          <div><label class="label">原密码${S.me.local ? '（未设置过可留空）' : ''}</label><input class="input" id="pw-old" type="password" autocomplete="current-password"></div>
           <div><label class="label">新密码（至少 6 位）</label><input class="input" id="pw-new" type="password" autocomplete="new-password"></div>
         </div>
         <div class="modal-actions">
-          <button class="btn ghost" id="logout-btn">${ICONS.logout} 退出登录</button>
-          <button class="btn primary" id="save-pw">修改密码</button>
+          ${S.me.local ? '' : `<button class="btn ghost" id="logout-btn">${ICONS.logout} 退出登录</button>`}
+          <button class="btn primary" id="save-pw">${S.me.local ? '设置密码' : '修改密码'}</button>
         </div>
       </div>
 
       <div class="section-title">关于</div>
       <div class="card panel">
-        <div class="kv"><span class="k">版本</span><span>火花管家 1.3.3</span></div>
+        <div class="kv"><span class="k">版本</span><span>火花管家 1.3.4</span></div>
         <div class="kv"><span class="k">内核</span><span>改编自 douyin-auto-fire</span></div>
         <div class="kv"><span class="k">许可</span><span>PolyForm Noncommercial 1.0.0</span></div>
         <p class="hint">仅供个人自用。抖音风控可能导致失败，请勿高频发送；请妥善保管服务器与访问密码。</p>
@@ -1099,7 +1100,8 @@ async function renderSettings() {
   $('#save-pw').addEventListener('click', async () => {
     const oldPassword = $('#pw-old').value;
     const newPassword = $('#pw-new').value;
-    if (!oldPassword || newPassword.length < 6) { toast('请填写原密码，新密码至少 6 位', true); return; }
+    if (newPassword.length < 6) { toast('新密码至少 6 位', true); return; }
+    if (!S.me.local && !oldPassword) { toast('请填写原密码', true); return; }
     try {
       await api('/password', { method: 'POST', body: { old_password: oldPassword, new_password: newPassword } });
       toast('密码已修改');
@@ -1108,7 +1110,8 @@ async function renderSettings() {
     } catch (e) { toast(e.message, true); }
   });
 
-  $('#logout-btn').addEventListener('click', async () => {
+  const logoutBtn = $('#logout-btn');
+  if (logoutBtn) logoutBtn.addEventListener('click', async () => {
     try { await api('/logout', { method: 'POST' }); } catch (e) { /* ignore */ }
     location.reload();
   });

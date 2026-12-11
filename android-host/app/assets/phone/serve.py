@@ -14,6 +14,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import uvicorn
 
+# 手机本地版：App 内（本机回环）访问面板免密；局域网 / 公网访问仍需密码。
+os.environ.setdefault("SPARKFIRE_LOCAL_TRUST", "1")
+
 from server.api import app
 
 PORT = 8899
